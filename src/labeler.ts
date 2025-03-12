@@ -58,8 +58,7 @@ export async function run() {
       const labelGlobs: Map<string, StringOrMatchConfig[]> =
         await getLabelGlobs(client, configPath);
 
-      const preexistingLabels = pullRequest.labels.map(l => l.name);
-      const allLabels: Set<string> = new Set<string>(preexistingLabels);
+      const allLabels: Set<string> = new Set<string>();
 
       for (const [label, globs] of labelGlobs.entries()) {
         core.debug(`processing ${label}`);
@@ -76,9 +75,9 @@ export async function run() {
       try {
         let newLabels: string[] = [];
 
-        if (!isListEqual(labelsToAdd, preexistingLabels)) {
-          await setLabels(client, prNumber, labelsToAdd);
-          newLabels = labelsToAdd.filter(l => !preexistingLabels.includes(l));
+        if (!isListEqual(labelsToAdd, [])) {
+          await addLabels(client, prNumber, labelsToAdd);
+          newLabels = labelsToAdd;
         }
 
         core.setOutput('new-labels', newLabels.join(','));
@@ -334,12 +333,12 @@ function isListEqual(listA: string[], listB: string[]): boolean {
   return listA.length === listB.length && listA.every(el => listB.includes(el));
 }
 
-async function setLabels(
+async function addLabels(
   client: ClientType,
   prNumber: number,
   labels: string[]
 ) {
-  await client.rest.issues.setLabels({
+  await client.rest.issues.addLabels({
     owner: github.context.repo.owner,
     repo: github.context.repo.repo,
     issue_number: prNumber,
